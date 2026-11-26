@@ -2,7 +2,7 @@
 
 Jwèt kay lontan an, sou entènèt, ak paryaj jeton vityèl ak yon mòd demo kont konpyoutè.
 
-Règ yo: ou simen grenn yo; si dènye grenn nan tonbe nan yon twou ki gen grenn, ou ranmase yo epi kontinye; tou a fini nan yon twou vid. Chak twou ou fè rive 4 grenn, ou manje l, kit li bò kote w kit li bò advèsè a. Gade `game.py` pou tout detay yo.
+Règ yo: ou simen grenn yo; si dènye grenn nan tonbe nan yon twou ki gen grenn, ou ranmase yo epi kontinye; tou a fini nan yon twou vid. Chak twou ou fè rive 4 grenn, ou manje l, kit li bò kote w kit li bò advèsè a. Si rete sèlman 4 grenn sou tablo a, moun ki manje plis lan genyen. Gade `game.py` pou tout detay yo.
 
 ## Lanse l
 

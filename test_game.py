@@ -68,6 +68,24 @@ class TestKay(unittest.TestCase):
                          [["pick", 0], ["drop", 1], ["pick", 1],
                           ["drop", 2], ["drop", 3], ["drop", 4]])
 
+    def test_ends_when_four_seeds_left(self):
+        g = empty_game()
+        g.store = [24, 16]
+        g.board[0], g.board[1], g.board[6], g.board[8] = 1, 3, 2, 2   # 8 sou tablo a
+        g.play(0)  # 1 fè 4 -> manje -> rete 4 grenn
+        self.assertEqual(sum(g.board), 4)
+        self.assertTrue(g.over)
+        self.assertEqual(g.winner, 0)
+        self.assertEqual(g.store, [28, 16])   # 4 grenn ki rete yo pa pou pèsonn
+
+    def test_four_left_tie_is_draw(self):
+        g = empty_game()
+        g.store = [18, 22]
+        g.board[0], g.board[1], g.board[6], g.board[8] = 1, 3, 2, 2
+        g.play(0)  # 0 manje 4 -> 22-22, rete 4
+        self.assertTrue(g.over)
+        self.assertIsNone(g.winner)
+
     def test_random_games_conserve_seeds_and_end(self):
         rnd = random.Random(1)
         for _ in range(300):

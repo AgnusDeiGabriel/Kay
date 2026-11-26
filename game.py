@@ -13,6 +13,8 @@ Règ yo:
 - Tou pa w fini lè dènye grenn nan tonbe nan yon twou vid (oswa li fè 4).
 - Si advèsè a pa gen grenn, ou OBLIJE jwe yon kou ki ba l grenn.
 - Moun ki manje plis pase 24 grenn genyen. 24-24 se match nil.
+- Si rete sèlman 4 grenn (oswa mwens) sou tablo a, jwèt la fini: moun ki
+  manje plis grenn lan genyen (4 grenn ki rete yo pa pou pèsonn).
 - Si moun ki pou jwe a pa ka jwe, oswa si 60 kou pase san pyès moun manje,
   jwèt la fini: chak moun pran grenn ki rete bò kote l.
 """
@@ -24,6 +26,7 @@ TOTAL = 12
 START_SEEDS = 4
 CAPTURE_AT = 4
 NO_CAPTURE_LIMIT = 60
+LAST_SEEDS = 4     # si rete 4 grenn oswa mwens sou tablo a, jwèt la fini
 MAX_DROPS = 2000   # sekirite: yon sèl kou pa ka simen plis pase sa
 
 
@@ -115,6 +118,10 @@ class Kay:
             return self._finish(1)
         if self.store[0] == 24 and self.store[1] == 24:
             return self._finish(None)
+        if sum(self.board) <= LAST_SEEDS:
+            if self.store[0] == self.store[1]:
+                return self._finish(None)
+            return self._finish(0 if self.store[0] > self.store[1] else 1)
         if not self.legal_moves() or self.plies_no_capture >= NO_CAPTURE_LIMIT:
             for q in (0, 1):
                 for i in side(q):

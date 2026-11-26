@@ -36,7 +36,25 @@ ssh root@<IP-machin-nan> mkdir -p /opt/kay
 scp -r game.py server.py static requirements.txt Dockerfile .dockerignore docker-compose.yml .env.example root@<IP-machin-nan>:/opt/kay/
 ```
 
-### 3. Kreye tinel Cloudflare la (lyen pèmanan)
+### 3. Lanse l (tinel la vini otomatikman)
+
+```
+cd /opt/kay
+docker compose up -d --build
+docker compose logs kay
+```
+
+Pa gen anyen pou konfigire: yon tinel Cloudflare demare pou kont li, epi lyen piblik la parèt nan log yo:
+
+```
+  Lyen piblik: https://xxxx-xxxx-xxxx.trycloudflare.com
+```
+
+Lyen an parèt tou nan lobi jwèt la (kat "Envite zanmi w", ak bouton Kopye ak WhatsApp), epi li sere nan
+`/data/public_url.txt`. Li rete menm jan menm si w mete jwèt la ajou (`docker compose up -d --build kay`);
+li chanje sèlman si kontenè `quick-tunnel` la relanse (pa egzanp si machin nan reboute).
+
+### 4. (Opsyonèl) Lyen pèmanan ak pwòp domèn ou
 
 Ou bezwen yon domèn ki jere sou Cloudflare (pa egzanp `ou-domèn.com`).
 
@@ -53,22 +71,12 @@ Sou machin Proxmox la:
 ```
 cd /opt/kay
 cp .env.example .env
-nano .env          # kole token an apre TUNNEL_TOKEN=
-docker compose up -d --build
+nano .env          # kole token an apre TUNNEL_TOKEN=, epi mete domèn ou nan PUBLIC_URL=
+docker compose down
+docker compose up -d --build kay tunnel
 ```
 
 Jwèt la ap disponib sou `https://kay.ou-domèn.com`. WebSocket yo mache sou tinel Cloudflare san okenn lòt konfigirasyon.
-
-### San domèn (tinel rapid)
-
-Si w poko gen domèn, ou ka itilize yon tinel rapid ki pa bezwen kont:
-
-```
-docker compose --profile quick up -d --build
-docker compose logs quick-tunnel | grep trycloudflare
-```
-
-Lyen an chanje chak fwa kontenè a relanse.
 
 ### Kòmand itil
 

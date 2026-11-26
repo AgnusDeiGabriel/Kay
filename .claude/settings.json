@@ -2,7 +2,12 @@
   "permissions": {
     "allow": [
       "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'data-speed'\\))",
-      "PowerShell(python -c \"import yaml,json;print\\(json.dumps\\(yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\),ensure_ascii=False\\)[:400]\\)\" 2>&1)"
+      "PowerShell(python -c \"import yaml,json;print\\(json.dumps\\(yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\),ensure_ascii=False\\)[:400]\\)\" 2>&1)",
+      "PowerShell(cloudflared --version; $p = Start-Process cloudflared -ArgumentList 'tunnel','--no-autoupdate','--metrics','127.0.0.1:20241','--url','http://localhost:8080' -PassThru -WindowStyle Hidden; $ok=$false; for\\($i=0;$i -lt 30;$i++\\){ Start-Sleep 1; try { $r = Invoke-RestMethod http://127.0.0.1:20241/quicktunnel; if \\($r.hostname\\) { $r | ConvertTo-Json; $ok=$true; break } } catch {} }; Stop-Process $p.Id; \"ok=$ok\")",
+      "PowerShell($sp='C:\\\\Users\\\\AGNUSD~2\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\8e03d0ed54d07dbf\\\\868d1b72-f9e3-46b2-bf09-833bbc515942\\\\scratchpad'; $d=\"$sp\\\\urltest$\\(Get-Random\\)\"; New-Item -ItemType Directory $d | Out-Null; $env:PORT='8099'; $env:KAY_DATA=\"$d\\\\users.json\"; $env:TUNNEL_METRICS='http://127.0.0.1:20241'; $p = Start-Process python -ArgumentList 'server.py' -PassThru -NoNewWindow -RedirectStandardOutput \"$d\\\\out.txt\" -RedirectStandardError \"$d\\\\err.txt\"; Start-Sleep 4; python \"$sp\\\\url_test.py\"; Stop-Process $p.Id; \"--- stdout:\"; Get-Content \"$d\\\\out.txt\"; \"--- file:\"; Get-Content \"$d\\\\public_url.txt\"; \"--- stderr:\"; Get-Content \"$d\\\\err.txt\" | Select-Object -Last 5)",
+      "PowerShell(Get-NetTCPConnection -LocalPort 8080 -State Listen | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Confirm:$false })",
+      "PowerShell($env:TUNNEL_METRICS='http://127.0.0.1:20241'; python server.py)",
+      "PowerShell(Start-Sleep 3; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'shareCard'\\); Get-Content 'C:\\\\Users\\\\AGNUSD~2\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\8e03d0ed54d07dbf\\\\868d1b72-f9e3-46b2-bf09-833bbc515942\\\\tasks\\\\bypbojq6z.output')"
     ]
   }
 }

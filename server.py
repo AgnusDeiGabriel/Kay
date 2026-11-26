@@ -136,7 +136,7 @@ async def push_lobby():
     live = [r.summary() for r in rooms.values() if r.status == "playing" and not r.bot]
     board = sorted(users, key=lambda k: users[k]["tokens"], reverse=True)[:10]
     msg = {"type": "lobby", "rooms": open_rooms, "live": live,
-           "online": len(sockets),
+           "online": len(sockets), "publicUrl": public_url,
            "leaders": [{"name": users[k]["name"], "tokens": users[k]["tokens"]} for k in board]}
     for uid in list(sockets):
         await send(uid, msg)
@@ -447,8 +447,64 @@ async def index(request):
     return web.FileResponse(STATIC / "index.html")
 
 
+# ---------------- Lyen piblik tinel la ----------------
+# Si TUNNEL_METRICS mete (pa egzanp http://quick-tunnel:2000), sèvè a mande
+# cloudflared ki lyen trycloudflare.com li jwenn, li ekri l nan log yo, li sere l
+# nan dosye done a, epi li montre l nan lobi a pou moun ka pataje l.
+public_url = os.environ.get("PUBLIC_URL") or None
+
+
+async def watch_tunnel(app):
+    global public_url
+    metrics = os.environ.get("TUNNEL_METRICS")
+    if not metrics:
+        return
+    import aiohttp
+    started = time.time()
+    warned = False
+    async with aiohttp.ClientSession() as s:
+        while True:
+            if not public_url and not warned and time.time() - started > 30:
+                warned = True
+                print("\n[!] Mwen poko jwenn lyen tinel la nan " + metrics + ".\n"
+                      "    Verifye kontenè tinel la ap kouri:  docker compose ps -a\n"
+                      "    Epi gade log li:                     docker compose logs quick-tunnel\n",
+                      flush=True)
+            try:
+                async with s.get(metrics.rstrip("/") + "/quicktunnel",
+                                 timeout=aiohttp.ClientTimeout(total=5)) as r:
+                    host = (await r.json(content_type=None)).get("hostname")
+                if host:
+                    url = f"https://{host}"
+                    if url != public_url:
+                        public_url = url
+                        line = "=" * (len(url) + 16)
+                        print(f"\n{line}\n  Lyen piblik: {url}\n{line}\n", flush=True)
+                        try:
+                            DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+                            (DATA_FILE.parent / "public_url.txt").write_text(url + "\n", encoding="utf-8")
+                        except OSError:
+                            pass
+                        await push_lobby()
+            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                pass
+            # Tcheke souvan anvan nou jwenn lyen an, apre sa yon fwa pa minit
+            # (lyen an chanje si kontenè tinel la relanse).
+            await asyncio.sleep(3 if not public_url else 60)
+
+
+async def start_background(app):
+    app["tunnel_task"] = asyncio.create_task(watch_tunnel(app))
+
+
+async def stop_background(app):
+    app["tunnel_task"].cancel()
+
+
 def make_app():
     app = web.Application()
+    app.on_startup.append(start_background)
+    app.on_cleanup.append(stop_background)
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
     app.router.add_static("/static", STATIC)

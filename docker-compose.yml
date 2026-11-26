@@ -6,6 +6,11 @@ services:
     restart: unless-stopped
     volumes:
       - kay-data:/data
+    environment:
+      # Sèvè a mande tinel la ki lyen li jwenn, epi li montre l nan log yo ak nan lobi a.
+      - TUNNEL_METRICS=http://quick-tunnel:2000
+      # Si w gen yon domèn (tinel pèmanan), mete l isit la pou bouton "Envite" a montre l.
+      - PUBLIC_URL=${PUBLIC_URL:-}
     # Retire "#" la si w vle louvri jwèt la dirèkteman sou rezo lokal la tou (http://IP:8080).
     # ports:
     #   - "8080:8080"
@@ -23,16 +28,16 @@ services:
       - kay
     profiles: ["tunnel"]
 
-  # Tinel rapid (san kont Cloudflare). Lyen trycloudflare.com nan parèt nan log yo
-  # epi li chanje chak fwa kontenè a relanse.
+  # Tinel rapid: li demare otomatikman, san kont ni token.
+  # Lyen trycloudflare.com nan parèt nan `docker compose logs kay` ak nan lobi jwèt la.
+  # Li chanje sèlman si kontenè tinel sa a relanse.
   quick-tunnel:
     image: cloudflare/cloudflared:latest
     container_name: kay-quick-tunnel
     restart: unless-stopped
-    command: tunnel --no-autoupdate --url http://kay:8080
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://kay:8080
     depends_on:
       - kay
-    profiles: ["quick"]
 
 volumes:
   kay-data:

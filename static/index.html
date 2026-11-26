@@ -220,6 +220,14 @@
   </div>
 
   <div class="view" id="v-lobby">
+    <div class="card" id="shareCard" hidden>
+      <h2>Envite zanmi w</h2>
+      <div class="row">
+        <input id="shareUrl" readonly aria-label="Lyen jwèt la">
+        <button type="button" id="copyBtn">Kopye</button>
+        <a id="waBtn" target="_blank" rel="noopener"><button type="button" class="ghost">WhatsApp</button></a>
+      </div>
+    </div>
     <div class="card">
       <h2>Mòd demo: jwe ak konpyoutè</h2>
       <p class="muted" style="margin-top:-6px">Gratis, san paryaj. Bon pou aprann oswa pratike.</p>
@@ -385,7 +393,22 @@ $("createForm").onsubmit = (e) => {
   send({ type: "create", bet: parseInt($("betInput").value, 10) });
 };
 
+$("copyBtn").onclick = async () => {
+  const url = $("shareUrl").value;
+  try { await navigator.clipboard.writeText(url); }
+  catch { $("shareUrl").select(); document.execCommand("copy"); }
+  toast("Lyen an kopye!", true);
+};
+
 function renderLobby(m) {
+  // Lyen piblik la (tinel la); si sèvè a pa konnen l, nou montre adrès paj la si li pa lokal.
+  const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+  const url = m.publicUrl || (local ? null : location.origin);
+  $("shareCard").hidden = !url;
+  if (url) {
+    $("shareUrl").value = url;
+    $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent("Vin jwe kay avè m! " + url);
+  }
   $("onlineCount").textContent = `· ${m.online} sou liy`;
   $("roomList").innerHTML = m.rooms.length
     ? m.rooms.map((r) => {

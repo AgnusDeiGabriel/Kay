@@ -13,6 +13,75 @@ python server.py
 
 Ouvri http://localhost:8080. Pou moun sou menm Wi-Fi a jwe, yo ouvri `http://<IP òdinatè w>:8080`.
 
+## Mete l sou Proxmox ak Docker
+
+### 1. Prepare yon machin sou Proxmox
+
+Kreye yon VM (Debian 12 oswa Ubuntu 24.04), oswa yon LXC Debian 12 ak opsyon **Nesting** ak **keyctl** aktive
+(Options → Features). Apre sa, enstale Docker ladan l:
+
+```
+apt update && apt install -y curl git
+curl -fsSL https://get.docker.com | sh
+```
+
+Yon ti machin ak 1 CPU, 512 MB RAM, ak 4 GB disk ase.
+
+### 2. Voye kòd la sou machin nan
+
+Swa ak git (si kòd la sou GitHub), swa depi Windows ak `scp`:
+
+```
+ssh root@<IP-machin-nan> mkdir -p /opt/kay
+scp -r game.py server.py static requirements.txt Dockerfile .dockerignore docker-compose.yml .env.example root@<IP-machin-nan>:/opt/kay/
+```
+
+### 3. Kreye tinel Cloudflare la (lyen pèmanan)
+
+Ou bezwen yon domèn ki jere sou Cloudflare (pa egzanp `ou-domèn.com`).
+
+1. Ale sou https://one.dash.cloudflare.com → **Networks** → **Tunnels** → **Create a tunnel**.
+2. Chwazi **Cloudflared**, bay li yon non (pa egzanp `kay`), epi klike **Save tunnel**.
+3. Nan paj "Install and run connector", chwazi **Docker** epi kopye token an (tèks long ki vin apre `--token`).
+4. Nan **Public Hostname**, mete:
+   - **Subdomain:** `kay` (oswa sa w vle), **Domain:** domèn ou
+   - **Service:** `HTTP` → `kay:8080`
+5. Sove.
+
+Sou machin Proxmox la:
+
+```
+cd /opt/kay
+cp .env.example .env
+nano .env          # kole token an apre TUNNEL_TOKEN=
+docker compose up -d --build
+```
+
+Jwèt la ap disponib sou `https://kay.ou-domèn.com`. WebSocket yo mache sou tinel Cloudflare san okenn lòt konfigirasyon.
+
+### San domèn (tinel rapid)
+
+Si w poko gen domèn, ou ka itilize yon tinel rapid ki pa bezwen kont:
+
+```
+docker compose --profile quick up -d --build
+docker compose logs quick-tunnel | grep trycloudflare
+```
+
+Lyen an chanje chak fwa kontenè a relanse.
+
+### Kòmand itil
+
+```
+docker compose logs -f kay            # wè sa k ap pase
+docker compose up -d --build          # mete ajou apre w chanje kòd la
+docker compose cp data/users.json kay:/data/users.json && docker compose restart kay   # enpòte ansyen kont yo
+docker compose cp kay:/data/users.json ./backup-users.json                            # fè yon backup
+```
+
+Kont jwè yo sere nan volim Docker `kay-data`, kidonk yo pa pèdi lè w mete kontenè a ajou.
+Pa relanse sèvè a pandan gen match paryaj k ap jwe: jeton ki bloke nan match sa yo ta pèdi.
+
 ## Kijan li mache
 
 - Chak nouvo jwè kòmanse ak **1000 jeton**. Si yon moun tonbe anba 10, li jwenn 200 jeton bonis yon fwa pa jou.
@@ -28,4 +97,5 @@ Ouvri http://localhost:8080. Pou moun sou menm Wi-Fi a jwe, yo ouvri `http://<IP
 - `server.py`: sèvè wèb + WebSocket, lobi, paryaj
 - `static/index.html`: paj jwèt la
 - `test_game.py`: tès règ yo (`python -m unittest test_game`)
-- `data/users.json`: kont jwè yo ak jeton yo (kreye otomatikman)
+- `data/users.json`: kont jwè yo ak jeton yo (kreye otomatikman; nan Docker se `/data/users.json`)
+- `Dockerfile`, `docker-compose.yml`, `.env.example`: pou Docker ak tinel Cloudflare la

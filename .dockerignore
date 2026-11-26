@@ -1,0 +1,9 @@
+.git
+.claude
+__pycache__
+*.pyc
+data
+.env
+test_game.py
+README.md
+docker-compose.yml

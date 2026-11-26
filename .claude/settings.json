@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'data-speed'\\))"
+      "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'data-speed'\\))",
+      "PowerShell(python -c \"import yaml,json;print\\(json.dumps\\(yaml.safe_load\\(open\\('docker-compose.yml',encoding='utf-8'\\)\\),ensure_ascii=False\\)[:400]\\)\" 2>&1)"
     ]
   }
 }

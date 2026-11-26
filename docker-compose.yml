@@ -1,0 +1,38 @@
+services:
+  kay:
+    build: .
+    image: kay:latest
+    container_name: kay
+    restart: unless-stopped
+    volumes:
+      - kay-data:/data
+    # Retire "#" la si w vle louvri jwèt la dirèkteman sou rezo lokal la tou (http://IP:8080).
+    # ports:
+    #   - "8080:8080"
+
+  # Tinel Cloudflare pèmanan (lyen ki pa chanje, ak pwòp domèn ou).
+  # Mete TUNNEL_TOKEN nan fichye .env la (gade README.md).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: kay-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      - kay
+    profiles: ["tunnel"]
+
+  # Tinel rapid (san kont Cloudflare). Lyen trycloudflare.com nan parèt nan log yo
+  # epi li chanje chak fwa kontenè a relanse.
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: kay-quick-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://kay:8080
+    depends_on:
+      - kay
+    profiles: ["quick"]
+
+volumes:
+  kay-data:

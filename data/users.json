@@ -1,0 +1,29 @@
+{
+ "46e8ea59639b410a": {
+  "name": "keno",
+  "secret": "b3daf8404fd6f640d54f2dee68e2a0f5",
+  "tokens": 1250,
+  "wins": 1,
+  "losses": 0,
+  "draws": 0,
+  "refill": 0
+ },
+ "5918715629833b25": {
+  "name": "lee",
+  "secret": "ee1a96fd2c06e25cb6e5513c9a786778",
+  "tokens": 750,
+  "wins": 0,
+  "losses": 1,
+  "draws": 0,
+  "refill": 0
+ },
+ "fb088c1ac9ca8a74": {
+  "name": "lee",
+  "secret": "cf0e1613ee6db7c204e9d7bede05b245",
+  "tokens": 1000,
+  "wins": 0,
+  "losses": 0,
+  "draws": 0,
+  "refill": 0
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'data-speed'\\))"
+    ]
+  }
+}

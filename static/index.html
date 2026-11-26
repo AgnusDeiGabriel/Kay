@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ht">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kay</title>
+<style>
+  :root {
+    --bg: #1f1611;
+    --panel: #2c2018;
+    --line: #4a3628;
+    --text: #f4e9dc;
+    --muted: #b9a593;
+    --accent: #e8a33d;
+    --good: #6cc070;
+    --bad: #e0614f;
+    --wood1: #9a6232;
+    --wood2: #6e4120;
+    --pit: #3e2412;
+    --seed1: #f3e2c2;
+    --seed2: #b58a5a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+    max-width: 900px; margin: 0 auto;
+  }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  header h1 span { color: var(--accent); }
+  .wallet { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums;
+  }
+  .chip i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 17px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  input, button { font: inherit; }
+  input {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; width: 100%;
+  }
+  button {
+    background: var(--accent); color: #2a1a0c; border: 0; border-radius: 8px;
+    padding: 10px 16px; font-weight: 700; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button.danger { background: var(--bad); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > input { flex: 1; min-width: 120px; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .quick button { padding: 6px 12px; font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  ul.list li:last-child { border-bottom: 0; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+
+  /* ----- Tablo ----- */
+  .players { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .pl { display: flex; flex-direction: column; }
+  .pl b { font-size: 16px; }
+  .pl.turn b { color: var(--accent); }
+  .pl.turn b::before { content: "● "; }
+  .pot { text-align: center; }
+  .pot .chip { font-size: 18px; }
+  .board {
+    display: grid;
+    grid-template-columns: 1.1fr repeat(6, 1fr) 1.1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px; padding: 10px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, var(--wood1), var(--wood2));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.15), 0 10px 30px rgba(0,0,0,.4);
+    user-select: none;
+  }
+  .pit, .store {
+    position: relative; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #2a170a, var(--pit) 70%);
+    box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.15);
+    aspect-ratio: 1; transition: box-shadow .15s, transform .15s;
+  }
+  .store { grid-row: 1 / span 2; border-radius: 40px; aspect-ratio: auto; }
+  .store.left { grid-column: 1; }
+  .store.right { grid-column: 8; }
+  .pit .n, .store .n {
+    position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
+    font-size: 12px; font-weight: 700; color: #fff; background: rgba(0,0,0,.45);
+    padding: 0 6px; border-radius: 6px; font-variant-numeric: tabular-nums;
+  }
+  .store .n { bottom: 6px; font-size: 15px; }
+  .seed {
+    position: absolute; width: 22%; height: 22%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--seed1), var(--seed2));
+    box-shadow: 0 1px 1px rgba(0,0,0,.5);
+    transform: translate(-50%, -50%);
+  }
+  .store .seed { width: 14%; height: auto; aspect-ratio: 1; }
+  .pit.can { cursor: pointer; box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 0 0 3px var(--accent); }
+  .pit.can:hover { transform: translateY(-2px); }
+  .pit.hit { box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 0 0 3px #fff; }
+  .pit.cap { box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 0 0 3px var(--bad); }
+  .pit.src { box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 0 0 3px var(--good); }
+  /* ----- Animasyon ----- */
+  .board-wrap { position: relative; }
+  #fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .hand { position: absolute; left: 0; top: 0; will-change: transform; }
+  .hand .cup {
+    position: absolute; transform: translate(-50%, calc(-100% - 14px));
+    display: flex; align-items: center; gap: 5px; white-space: nowrap;
+    padding: 4px 10px 4px 6px; border-radius: 999px;
+    background: rgba(28, 16, 8, .94); border: 2px solid var(--accent); color: #fff;
+    font-weight: 800; font-size: 15px; box-shadow: 0 8px 16px rgba(0,0,0,.5);
+  }
+  .hand .cup::after {
+    content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+    border: 7px solid transparent; border-top-color: var(--accent); border-bottom: 0;
+  }
+  .hand .cup i {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--seed1), var(--seed2));
+  }
+  .fly {
+    position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--seed1), var(--seed2));
+    box-shadow: 0 3px 4px rgba(0,0,0,.5); will-change: transform;
+  }
+  .float-txt {
+    position: absolute; left: 0; top: 0; font-weight: 900; font-size: 24px; color: var(--accent);
+    text-shadow: 0 2px 6px #000; white-space: nowrap;
+  }
+  .pit.bump, .store.bump { animation: bump .28s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.1); } }
+  .pit.trail::after {
+    content: ""; position: absolute; inset: -2px; border-radius: 50%;
+    border: 2px solid rgba(255, 240, 200, .8); animation: trail 1.4s ease-out forwards;
+  }
+  @keyframes trail { to { opacity: 0; } }
+  .pit.cap { animation: capglow .6s ease-in-out infinite alternate; }
+  @keyframes capglow { to { box-shadow: inset 0 4px 10px rgba(0,0,0,.6), 0 0 0 4px var(--bad), 0 0 22px var(--bad); } }
+  .narr {
+    text-align: center; min-height: 2.8em; margin-top: 12px; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .narr span { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+  .narr span:empty { display: none; }
+  .narr b { color: var(--accent); }
+  .anim-ctl { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .anim-ctl button { padding: 4px 10px; font-size: 13px; }
+  .anim-ctl button.on { background: var(--accent); color: #2a1a0c; border-color: var(--accent); }
+  .anim-ctl .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  @media (prefers-reduced-motion: reduce) { .pit.cap { animation: none; } }
+  .status { text-align: center; margin: 10px 0 6px; font-weight: 600; min-height: 1.4em; }
+  .timer { text-align: center; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .timer.low { color: var(--bad); font-weight: 700; }
+  .actions { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10;
+  }
+  .overlay.on { display: flex; }
+  .overlay .card { max-width: 380px; width: 100%; text-align: center; }
+  .overlay h2 { font-size: 26px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--bad); color: #fff; padding: 10px 16px; border-radius: 8px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); z-index: 20;
+  }
+  .toast.on { opacity: 1; }
+  .conn { text-align: center; color: var(--muted); padding: 40px 0; }
+  details.rules { margin-top: 8px; }
+  details.rules summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  details.rules li { margin: 4px 0; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>K<span>a</span>y</h1>
+  <div class="wallet" id="wallet" hidden>
+    <span id="meName" class="muted"></span>
+    <span class="chip"><i></i><span id="meTokens">0</span></span>
+  </div>
+</header>
+
+<main>
+  <div class="view on" id="v-conn"><p class="conn">Ap konekte…</p></div>
+
+  <div class="view" id="v-name">
+    <div class="card" style="max-width:420px;margin:40px auto">
+      <h2>Byenvini nan Kay!</h2>
+      <p class="muted">Jwèt kay lontan an, sou entènèt. Ou kòmanse ak 1000 jeton pou w parye kont lòt moun.</p>
+      <form id="nameForm" class="row">
+        <input id="nameInput" maxlength="20" placeholder="Ki non w?" autocomplete="nickname" required>
+        <button>Antre</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="view" id="v-lobby">
+    <div class="card">
+      <h2>Mòd demo: jwe ak konpyoutè</h2>
+      <p class="muted" style="margin-top:-6px">Gratis, san paryaj. Bon pou aprann oswa pratike.</p>
+      <div class="row" id="demoBtns">
+        <button class="ghost" data-level="fasil">Fasil</button>
+        <button class="ghost" data-level="mwayen">Mwayen</button>
+        <button class="ghost" data-level="difisil">Difisil</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Kreye yon match</h2>
+      <form id="createForm" class="row">
+        <input id="betInput" type="number" min="10" step="10" value="50" inputmode="numeric" aria-label="Kantite jeton">
+        <button>Parye</button>
+      </form>
+      <div class="quick" id="quickBets"></div>
+      <details class="rules">
+        <summary>Règ jwèt la</summary>
+        <ul>
+          <li>Chak moun gen 6 twou, chak twou kòmanse ak 4 grenn.</li>
+          <li>Chwazi yon twou bò kote w: grenn yo ap simen youn pa youn sou dwat, epi monte bò advèsè a.</li>
+          <li>Si dènye grenn nan tonbe nan yon twou ki gen grenn deja, ou ranmase tout grenn twou sa a epi ou kontinye simen.</li>
+          <li>Tou pa w fini lè dènye grenn nan tonbe nan yon twou vid. Apre sa, se tou advèsè a.</li>
+          <li>Chak fwa ou fè yon twou rive 4 grenn, ou manje 4 grenn sa yo, menm si twou a bò kote advèsè a.</li>
+          <li>Si advèsè a pa gen grenn, ou oblije jwe yon kou ki ba l grenn.</li>
+          <li>Premye moun ki manje plis pase 24 grenn genyen tout jeton ki sou tab la. 24 a 24 se match nil.</li>
+          <li>Si 60 kou pase san pyès moun pa manje, oswa si moun ki pou jwe a pa ka jwe, chak moun pran grenn ki rete bò kote l.</li>
+          <li>Ou gen <span id="turnSecs">90</span> segonn pou jwe chak kou, sinon ou pèdi.</li>
+        </ul>
+      </details>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Match k ap tann <span class="muted" id="onlineCount"></span></h2>
+        <ul class="list" id="roomList"></ul>
+      </div>
+      <div class="card">
+        <h2>Pi gwo pòch yo</h2>
+        <ul class="list" id="leaderList"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Match k ap jwe kounye a</h2>
+      <ul class="list" id="liveList"></ul>
+    </div>
+  </div>
+
+  <div class="view" id="v-room">
+    <div id="waiting" class="card" style="text-align:center" hidden>
+      <h2>Ap tann yon advèsè…</h2>
+      <p>Paryaj: <span class="chip"><i></i><span id="waitBet"></span></span></p>
+      <p class="muted">Jeton ou yo bloke jiskaske match la fini. Si w anile, w ap jwenn yo tounen.</p>
+      <button class="ghost" id="cancelBtn">Anile</button>
+    </div>
+    <div id="playing" hidden>
+      <div class="players">
+        <div class="pl" id="plOpp"><b></b><span class="muted"></span></div>
+        <div class="pot"><div class="muted" id="potLabel">Sou tab la</div><span class="chip"><i id="potIcon"></i><span id="potAmt"></span></span></div>
+        <div class="pl" id="plMe" style="text-align:right"><b></b><span class="muted"></span></div>
+      </div>
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board"></div>
+        <div id="fx"></div>
+      </div>
+      <div class="narr"><span id="narr"></span></div>
+      <div class="anim-ctl" id="animCtl">
+        <button class="ghost" id="soundBtn">🔊</button>
+        <button class="ghost" id="skipBtn" hidden>Sote ⏭</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="timer" id="timer"></div>
+      <div class="actions"><button class="danger" id="resignBtn">Abandone</button></div>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="result">
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p id="resText"></p>
+    <button id="backBtn">Tounen nan lobi a</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n).toLocaleString("fr-HT");
+
+let ws, me = null, room = null, shownGame = null, shownMoves = -1;
+let animating = false, queue = [], clockOffset = 0, myTokens = 0;
+
+// ---------------- Koneksyon ----------------
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => hello();
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = () => { show("v-conn"); setTimeout(connect, 1500); };
+}
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function hello(name) {
+  send({ type: "hello", id: store.get("kay_id"), secret: store.get("kay_secret"), name: name || store.get("kay_name") });
+}
+
+function handle(m) {
+  switch (m.type) {
+    case "need_name": show("v-name"); $("nameInput").focus(); break;
+    case "welcome":
+      store.set("kay_id", m.id); store.set("kay_secret", m.secret);
+      setMe(m.user); $("turnSecs").textContent = m.rules.turn;
+      if (!room) show("v-lobby");
+      if (m.refilled) toast("Ou te prèske pa gen jeton: men 200 jeton bonis!", true);
+      break;
+    case "me": setMe(m.user); break;
+    case "lobby": renderLobby(m); break;
+    case "room": onRoom(m); break;
+    case "left": room = null; shownGame = null; shownMoves = -1; queue = []; skipAnim = true; $("result").classList.remove("on"); show("v-lobby"); break;
+    case "error": toast(m.msg); break;
+  }
+}
+
+function setMe(u) {
+  me = u; myTokens = u.tokens;
+  $("wallet").hidden = false;
+  $("meName").textContent = u.name;
+  $("meTokens").textContent = fmt(u.tokens);
+}
+
+function show(id) {
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === id));
+}
+
+let toastT;
+function toast(msg, good) {
+  const t = $("toast");
+  t.textContent = msg; t.style.background = good ? "var(--good)" : "var(--bad)";
+  t.classList.add("on"); clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("on"), 2800);
+}
+
+// ---------------- Lobi ----------------
+[10, 50, 100, 250, 500].forEach((v) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ghost"; b.textContent = v;
+  b.onclick = () => ($("betInput").value = v);
+  $("quickBets").appendChild(b);
+});
+
+$("nameForm").onsubmit = (e) => {
+  e.preventDefault();
+  const n = $("nameInput").value.trim();
+  if (!n) return;
+  store.set("kay_name", n);
+  hello(n);
+};
+$("createForm").onsubmit = (e) => {
+  e.preventDefault();
+  send({ type: "create", bet: parseInt($("betInput").value, 10) });
+};
+
+function renderLobby(m) {
+  $("onlineCount").textContent = `· ${m.online} sou liy`;
+  $("roomList").innerHTML = m.rooms.length
+    ? m.rooms.map((r) => {
+        const mine = me && r.players[0] === me.name && room && room.room.id === r.id;
+        const poor = myTokens < r.bet;
+        return `<li><span><b>${esc(r.players[0])}</b><br><span class="muted">parye</span> <span class="chip"><i></i>${fmt(r.bet)}</span></span>
+          ${mine ? '<span class="muted">Se ou</span>' : `<button data-join="${esc(r.id)}" ${poor ? "disabled title='Ou pa gen ase jeton'" : ""}>Aksepte</button>`}</li>`;
+      }).join("")
+    : '<li class="empty">Pa gen match k ap tann. Kreye youn!</li>';
+  $("liveList").innerHTML = m.live.length
+    ? m.live.map((r) => `<li><span>${esc(r.players[0])} <span class="muted">kont</span> ${esc(r.players[1])}</span><span class="chip"><i></i>${fmt(r.bet * 2)}</span></li>`).join("")
+    : '<li class="empty">Pyès match ap jwe kounye a.</li>';
+  $("leaderList").innerHTML = m.leaders.map((l, i) =>
+    `<li><span><span class="muted">${i + 1}.</span> ${esc(l.name)}</span><span class="chip"><i></i>${fmt(l.tokens)}</span></li>`).join("");
+}
+$("demoBtns").onclick = (e) => {
+  const lvl = e.target.dataset && e.target.dataset.level;
+  if (lvl) send({ type: "demo", level: lvl });
+};
+$("roomList").onclick = (e) => {
+  const id = e.target.dataset && e.target.dataset.join;
+  if (id) send({ type: "join", room: id });
+};
+
+// ---------------- Match ----------------
+$("cancelBtn").onclick = () => send({ type: "cancel" });
+$("resignBtn").onclick = () => {
+  if ($("resignBtn").dataset.confirm) { send({ type: "resign" }); return; }
+  $("resignBtn").dataset.confirm = "1";
+  $("resignBtn").textContent = "Klike ankò pou konfime";
+  setTimeout(() => { delete $("resignBtn").dataset.confirm; $("resignBtn").textContent = "Abandone"; }, 3000);
+};
+$("backBtn").onclick = () => send({ type: "leave" });
+
+function onRoom(m) {
+  room = m;
+  clockOffset = m.now - Date.now() / 1000;
+  show("v-room");
+  const waiting = m.room.status === "waiting";
+  $("waiting").hidden = !waiting;
+  $("playing").hidden = waiting;
+  if (waiting) { $("waitBet").textContent = fmt(m.room.bet); return; }
+
+  const g = m.game;
+  const canAnimate = shownGame && m.moves === shownMoves + 1 && g.lastMove;
+  if (animating) { queue.push(m); return; }
+  if (canAnimate) animateMove(shownGame, m);
+  else finishRender(m);
+}
+
+function finishRender(m) {
+  shownGame = m.game; shownMoves = m.moves;
+  if (m.moves === 0) narrate("");
+  drawBoard(m.game.board, m.game.store, m, {});
+  updateStatus(m);
+  if (m.result) showResult(m);
+  if (queue.length) onRoom(queue.shift());
+}
+
+function sleep(ms) { return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve(); }
+
+// ---------------- Kontwòl animasyon ----------------
+const SPEED = 1.8;   // vitès dousman sèlman
+let soundOn = store.get("kay_sound") !== "0";
+let skipAnim = false;
+const T = (ms) => (skipAnim ? 0 : ms * SPEED);
+
+function refreshAnimCtl() {
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").title = soundOn ? "Koupe son" : "Mete son";
+}
+$("soundBtn").onclick = () => { soundOn = !soundOn; store.set("kay_sound", soundOn ? "1" : "0"); refreshAnimCtl(); };
+$("skipBtn").onclick = () => { skipAnim = true; };
+document.addEventListener("visibilitychange", () => { if (document.hidden) skipAnim = true; });
+refreshAnimCtl();
+
+// ---------------- Son ----------------
+let audio = null;
+document.addEventListener("pointerdown", () => {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+  } catch {}
+});
+function tok(kind) {
+  if (!soundOn || skipAnim || !audio) return;
+  try {
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    const cap = kind === "cap";
+    const f = cap ? 660 : kind === "pick" ? 300 : 520 + Math.random() * 140;
+    o.type = cap ? "triangle" : "sine";
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(cap ? f * 1.6 : f * 0.6, t + (cap ? 0.18 : 0.08));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(cap ? 0.22 : 0.16, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (cap ? 0.4 : 0.12));
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + 0.45);
+  } catch {}
+}
+
+// ---------------- Jewometri ak efè ----------------
+const pitEl = (p) => $("board").querySelector(`.pit[data-pit="${p}"]`);
+const storeEl = (pl) => $("board").querySelector(`.store[data-store="${pl}"]`);
+function wrapPt(el, px = 50, py = 50) {
+  const w = $("boardWrap").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return [r.left - w.left + (r.width * px) / 100, r.top - w.top + (r.height * py) / 100];
+}
+const tr = (x, y) => `translate(${x}px, ${y}px)`;
+function fxEl(cls, html = "") {
+  const d = document.createElement("div");
+  d.className = cls; d.innerHTML = html;
+  $("fx").appendChild(d);
+  return d;
+}
+async function anim(el, frames, ms, easing = "ease-in-out") {
+  if (skipAnim || ms <= 0 || !el.animate) return;
+  const a = el.animate(frames, { duration: ms, easing, fill: "forwards" });
+  try { await a.finished; a.commitStyles(); a.cancel(); } catch {}
+}
+function restartClass(el, cls) {
+  if (!el || skipAnim) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+}
+async function flySeed(from, to, ms, lift) {
+  if (skipAnim) return;
+  const s = fxEl("fly");
+  s.style.transform = tr(...from);
+  const mid = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - lift];
+  await anim(s, [{ transform: tr(...from) }, { transform: tr(...mid) }, { transform: tr(...to) }], ms);
+  s.remove();
+}
+function floatText(pt, text) {
+  if (skipAnim) return;
+  const d = fxEl("float-txt", esc(text));
+  d.style.transform = tr(pt[0] - 16, pt[1]);
+  anim(d, [{ transform: tr(pt[0] - 16, pt[1]), opacity: 1 },
+           { transform: tr(pt[0] - 16, pt[1] - 50), opacity: 0 }], T(1100), "ease-out").then(() => d.remove());
+}
+function narrate(html) { $("narr").innerHTML = html; }
+
+// Men ki kenbe grenn yo pandan simen an.
+let hand = null, handPos = [0, 0], inHand = 0;
+const cupPt = () => [handPos[0], handPos[1] - 30];
+function setHand(n) { inHand = n; if (hand) hand.querySelector("b").textContent = n; }
+async function showHandAt(pt) {
+  hand = fxEl("hand", '<div class="cup"><i></i><b>0</b></div>');
+  handPos = pt; hand.style.transform = tr(...pt);
+  await anim(hand, [{ opacity: 0, transform: tr(pt[0], pt[1] + 12) }, { opacity: 1, transform: tr(...pt) }], T(180));
+}
+async function moveHand(pt, ms) {
+  const from = handPos, mid = [(from[0] + pt[0]) / 2, (from[1] + pt[1]) / 2 - 14];
+  handPos = pt;
+  if (!hand) return;
+  await anim(hand, [{ transform: tr(...from) }, { transform: tr(...mid) }, { transform: tr(...pt) }], ms);
+  if (hand) hand.style.transform = tr(...pt);
+}
+
+// ---------------- Animasyon yon kou ----------------
+async function animateMove(prev, m) {
+  animating = true;
+  skipAnim = document.hidden;
+  $("skipBtn").hidden = false;
+  const lm = m.game.lastMove, you = m.you, opp = 1 - you;
+  const mine = lm.player === you;
+  const who = mine ? "Ou" : `<b>${esc(m.names[lm.player])}</b>`;
+  const li = mine ? "ou" : "li";
+  const sideTxt = (p) => (Math.floor(p / 6) === you ? "bò kote w" : `bò kote ${esc(m.names[opp])}`);
+  const b = prev.board.slice(), st = prev.store.slice();
+  const steps = lm.steps || [];
+  drawBoard(b, st, m, {});
+  $("status").textContent = "";
+  ["plOpp", "plMe"].forEach((id) => $(id).classList.remove("turn"));
+  $(lm.player === you ? "plMe" : "plOpp").classList.add("turn");
+  const setScore = (pl) =>
+    ($(pl === you ? "plMe" : "plOpp").querySelector("span").textContent = `${st[pl]} grenn`);
+  let first = true, srcEl = null;
+
+  for (const [kind, p] of steps) {
+    if (skipAnim) break;
+    const el = pitEl(p);
+    if (kind === "pick") {
+      const n = b[p];
+      narrate(first
+        ? `${who} pran <b>${n}</b> grenn nan yon twou ${sideTxt(p)}.`
+        : `Twou a te gen grenn deja: ${li} ranmase <b>${n}</b> epi ${li} kontinye simen.`);
+      if (srcEl) srcEl.classList.remove("src");
+      srcEl = el; el.classList.add("src");
+      if (!hand) await showHandAt(wrapPt(el));
+      else await moveHand(wrapPt(el), T(120));
+      const froms = [];
+      for (let i = 0; i < Math.min(n, 6); i++) { const [x, y] = seedPos(i, Math.min(n, 16)); froms.push(wrapPt(el, x, y)); }
+      b[p] = 0; fillPit(el, 0, false);
+      tok("pick");
+      await Promise.all(froms.map((f, i) => sleep(T(i * 30)).then(() => flySeed(f, cupPt(), T(280), 12))));
+      setHand(n);
+      await sleep(T(first ? 300 : 450));
+      first = false;
+    } else if (kind === "drop") {
+      await moveHand(wrapPt(el), T(240));
+      const cnt = b[p] + 1;
+      const [sx, sy] = seedPos(Math.min(cnt - 1, 15), Math.min(cnt, 16));
+      setHand(inHand - 1);
+      await flySeed(cupPt(), wrapPt(el, sx, sy), T(150), 4);
+      b[p] = cnt; fillPit(el, cnt, false);
+      restartClass(el, "bump"); restartClass(el, "trail");
+      tok("drop");
+    } else if (kind === "cap") {
+      const n = b[p];
+      el.classList.add("cap");
+      tok("cap");
+      narrate(`${who} fè <b>4</b> ${sideTxt(p)}: ${li} manje yo! 🎉`);
+      floatText(wrapPt(el, 50, 15), `+${n}`);
+      await sleep(T(550));
+      const sEl = storeEl(lm.player), target = wrapPt(sEl, 50, 45);
+      const froms = [];
+      for (let i = 0; i < Math.min(n, 6); i++) { const [x, y] = seedPos(i, n); froms.push(wrapPt(el, x, y)); }
+      b[p] = 0; fillPit(el, 0, false);
+      await Promise.all(froms.map((f, i) => sleep(T(i * 80)).then(() => flySeed(f, target, T(450), 40))));
+      el.classList.remove("cap");
+      st[lm.player] += n; fillPit(sEl, st[lm.player], true); setScore(lm.player);
+      restartClass(sEl, "bump");
+      await sleep(T(250));
+    }
+  }
+
+  if (!skipAnim) {
+    const last = steps.length ? steps[steps.length - 1][0] : "";
+    narrate(last === "cap"
+      ? `Dènye grenn nan fè 4: tou ${mine ? "pa w" : "pa l"} fini.`
+      : `Dènye grenn nan tonbe nan yon twou vid: tou ${mine ? "pa w" : "pa l"} fini.`);
+    if (hand) await anim(hand, [{ opacity: 1 }, { opacity: 0 }], T(250));
+    await sleep(T(500));
+  }
+  $("fx").innerHTML = ""; hand = null;
+  $("skipBtn").hidden = true;
+  animating = false; skipAnim = false;
+  finishRender(m);
+}
+
+function seedPos(k, n) {
+  // Pozisyon ki fiks pou chak grenn (pa chanje chak fwa nou redesinen).
+  const a = k * 2.399963; // ang lò
+  const r = 0.33 * Math.sqrt((k + 0.5) / Math.max(n, 12));
+  return [50 + Math.cos(a) * r * 100, 46 + Math.sin(a) * r * 100];
+}
+
+function seedsHTML(n, isStore) {
+  const shown = Math.min(n, isStore ? 30 : 16);
+  let s = "";
+  for (let k = 0; k < shown; k++) {
+    let x, y;
+    if (isStore) {
+      const a = k * 2.399963, r = 0.36 * Math.sqrt((k + .5) / 30);
+      x = 50 + Math.cos(a) * r * 100; y = 46 + Math.sin(a) * r * 100 * 2.2;
+    } else [x, y] = seedPos(k, shown);
+    s += `<span class="seed" style="left:${x}%;top:${y}%"></span>`;
+  }
+  return s + `<span class="n">${n}</span>`;
+}
+function fillPit(el, n, isStore) { if (el) el.innerHTML = seedsHTML(n, isStore); }
+
+function pitHTML(pit, n, cls, isStore, storeOf) {
+  const attr = isStore ? `data-store="${storeOf}"` : `data-pit="${pit}"`;
+  return `<div class="${isStore ? "store " : "pit "}${cls}" ${attr}>${seedsHTML(n, isStore)}</div>`;
+}
+
+function drawBoard(board, stores, m, hl) {
+  const you = m.you, opp = 1 - you, g = m.game;
+  const myTurn = !animating && !g.over && g.turn === you;
+  const cls = (p) => {
+    const c = [];
+    if (myTurn && g.legal.includes(p)) c.push("can");
+    if (hl.src === p) c.push("src");
+    if (hl.hit === p) c.push("hit");
+    if (hl.cap && hl.cap.includes(p)) c.push("cap");
+    return c.join(" ");
+  };
+  let html = pitHTML(null, stores[opp], "left", true, opp);
+  // Ranje anwo: twou advèsè a, de dwat a goch (sans opoze zegwi mont).
+  for (let k = 5; k >= 0; k--) { const p = opp * 6 + k; html += pitHTML(p, board[p], cls(p), false); }
+  html += pitHTML(null, stores[you], "right", true, you);
+  for (let k = 0; k < 6; k++) { const p = you * 6 + k; html += pitHTML(p, board[p], cls(p), false); }
+  $("board").innerHTML = html;
+}
+
+$("board").onclick = (e) => {
+  const el = e.target.closest(".pit.can");
+  if (el) send({ type: "move", pit: parseInt(el.dataset.pit, 10) });
+};
+
+function updateStatus(m) {
+  const you = m.you, opp = 1 - you, g = m.game;
+  const setPl = (id, i) => {
+    const el = $(id);
+    el.querySelector("b").textContent = m.names[i] || "";
+    el.querySelector("span").textContent = `${g.store[i]} grenn` + (m.offline[i] ? " · dekonekte" : "");
+    el.classList.toggle("turn", !g.over && g.turn === i);
+  };
+  setPl("plOpp", opp); setPl("plMe", you);
+  const levelNames = { fasil: "Fasil", mwayen: "Mwayen", difisil: "Difisil" };
+  $("potLabel").textContent = m.level ? "Demo" : "Sou tab la";
+  $("potIcon").hidden = !!m.level;
+  $("potAmt").textContent = m.level ? levelNames[m.level] : fmt(m.room.bet * 2);
+  $("resignBtn").hidden = g.over;
+  let s;
+  if (g.over) s = "Match la fini.";
+  else if (g.turn === you) s = g.legal.length ? "Se tou pa w! Chwazi yon twou." : "";
+  else s = `${m.names[opp]} ap reflechi…`;
+  if (!g.over && m.offline[opp]) s = `${m.names[opp]} dekonekte. Si l pa tounen nan 60 segonn, ou genyen.`;
+  $("status").textContent = s;
+}
+
+function showResult(m) {
+  const r = m.result, you = m.you;
+  const reasons = { tan: "tan an fini", abandon: "abandon", dekonekte: "dekoneksyon", "nòmal": "" };
+  const why = reasons[r.reason] ? ` (${reasons[r.reason]})` : "";
+  const sc = `${m.game.store[you]} – ${m.game.store[1 - you]}`;
+  if (r.demo) {
+    $("resTitle").textContent = r.winner === null ? "Match nil!" : r.winner === you ? "Ou bat konpyoutè a! 🎉" : "Konpyoutè a genyen";
+    $("resText").textContent = `${sc}${why}. Se te yon match demo, pa gen jeton ki chanje men.`;
+  } else if (r.winner === null) {
+    $("resTitle").textContent = "Match nil!";
+    $("resText").textContent = `${sc}. Chak moun jwenn ${fmt(m.room.bet)} jeton yo tounen.`;
+  } else if (r.winner === you) {
+    $("resTitle").textContent = "Ou genyen! 🎉";
+    $("resText").textContent = `${sc}${why}. Ou ranmase ${fmt(r.pot)} jeton.`;
+  } else {
+    $("resTitle").textContent = "Ou pèdi";
+    $("resText").textContent = `${sc}${why}. ${m.names[r.winner]} pran ${fmt(r.pot)} jeton yo.`;
+  }
+  $("result").classList.add("on");
+}
+
+setInterval(() => {
+  const t = $("timer");
+  if (!room || !room.deadline || !room.game || room.game.over) { t.textContent = ""; return; }
+  const left = Math.max(0, Math.ceil(room.deadline - (Date.now() / 1000 + clockOffset)));
+  const who = room.game.turn === room.you ? "Ou genyen" : `${room.names[room.game.turn]} genyen`;
+  t.textContent = `${who} ${left} segonn pou jwe`;
+  t.classList.toggle("low", left <= 15 && room.game.turn === room.you);
+}, 250);
+
+connect();
+</script>
+</body>
+</html>

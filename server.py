@@ -213,15 +213,15 @@ async def finish(room, reason):
 # ---------------- Aksyon kliyan yo ----------------
 async def on_create(uid, msg):
     if user_room(uid):
-        return "Ou deja nan yon match."
+        return "already_in"
     try:
         bet = int(msg.get("bet", 0))
     except (TypeError, ValueError):
-        return "Paryaj la dwe yon chif."
+        return "bet_nan"
     if bet < MIN_BET or bet > MAX_BET:
-        return f"Paryaj la dwe ant {MIN_BET} ak {MAX_BET} jeton."
+        return "bet_range", {"min": MIN_BET, "max": MAX_BET}
     if users[uid]["tokens"] < bet:
-        return "Ou pa gen ase jeton."
+        return "no_tokens"
     users[uid]["tokens"] -= bet          # jeton yo bloke jiskaske match la fini
     save_users()
     room = Room(uid, bet)
@@ -232,12 +232,12 @@ async def on_create(uid, msg):
 
 async def on_join(uid, msg):
     if user_room(uid):
-        return "Ou deja nan yon match."
+        return "already_in"
     room = rooms.get(msg.get("room"))
     if not room or room.status != "waiting":
-        return "Match sa a pa disponib ankò."
+        return "room_gone"
     if users[uid]["tokens"] < room.bet:
-        return "Ou pa gen ase jeton pou paryaj sa a."
+        return "no_tokens_bet"
     users[uid]["tokens"] -= room.bet
     save_users()
     room.players.append(uid)
@@ -251,7 +251,7 @@ async def on_join(uid, msg):
 async def on_cancel(uid, msg):
     room = user_room(uid)
     if not room or room.status != "waiting":
-        return "Pa gen match pou anile."
+        return "nothing_cancel"
     users[uid]["tokens"] += room.bet
     save_users()
     del rooms[room.id]
@@ -262,14 +262,14 @@ async def on_cancel(uid, msg):
 async def on_move(uid, msg):
     room = user_room(uid)
     if not room or room.status != "playing":
-        return "Ou pa nan yon match."
+        return "not_in_match"
     me = room.players.index(uid)
     if room.game.turn != me:
-        return "Se pa tou pa w."
+        return "not_your_turn"
     try:
         room.game.play(int(msg.get("pit")))
     except (TypeError, ValueError):
-        return "Kou sa pa valab."
+        return "bad_move"
     room.moves += 1
     if room.game.over:
         await finish(room, reason="nòmal")
@@ -281,10 +281,10 @@ async def on_move(uid, msg):
 
 async def on_demo(uid, msg):
     if user_room(uid):
-        return "Ou deja nan yon match."
+        return "already_in"
     level = msg.get("level")
     if level not in LEVELS:
-        return "Chwazi yon nivo."
+        return "pick_level"
     room = Room(uid, 0)
     room.bot = level
     room.players.append(BOT_ID)
@@ -321,7 +321,7 @@ def schedule_bot(room):
 async def on_resign(uid, msg):
     room = user_room(uid)
     if not room or room.status != "playing":
-        return "Ou pa nan yon match."
+        return "not_in_match"
     room.game.resign(room.players.index(uid))
     await finish(room, reason="abandon")
 
@@ -344,10 +344,35 @@ async def on_leave(uid, msg):
 async def on_rename(uid, msg):
     name = clean_name(msg.get("name"))
     if not name:
-        return "Non an pa valab."
+        return "bad_name"
     users[uid]["name"] = name
     save_users()
     await push_lobby()
+
+
+# Kòd erè yo: kliyan an tradui yo (HT/FR/EN). `msg` la rete an kreyòl pou
+# kliyan ki pa konnen kòd yo.
+ERRORS = {
+    "already_in": "Ou deja nan yon match.",
+    "bet_nan": "Paryaj la dwe yon chif.",
+    "bet_range": "Paryaj la dwe ant {min} ak {max} jeton.",
+    "no_tokens": "Ou pa gen ase jeton.",
+    "room_gone": "Match sa a pa disponib ankò.",
+    "no_tokens_bet": "Ou pa gen ase jeton pou paryaj sa a.",
+    "nothing_cancel": "Pa gen match pou anile.",
+    "not_in_match": "Ou pa nan yon match.",
+    "not_your_turn": "Se pa tou pa w.",
+    "bad_move": "Kou sa pa valab.",
+    "pick_level": "Chwazi yon nivo.",
+    "bad_name": "Non an pa valab.",
+}
+
+
+def error_msg(err):
+    """`err` se yon kòd, oswa (kòd, paramèt)."""
+    code, params = (err, {}) if isinstance(err, str) else err
+    return {"type": "error", "code": code, "params": params,
+            "msg": ERRORS.get(code, code).format(**params)}
 
 
 HANDLERS = {"create": on_create, "join": on_join, "cancel": on_cancel,
@@ -434,7 +459,7 @@ async def ws_handler(request):
                     leave_done_rooms(uid)
                 err = await handler(uid, msg)
                 if err:
-                    await ws.send_json({"type": "error", "msg": err})
+                    await ws.send_json(error_msg(err))
     finally:
         if uid is not None and sockets.get(uid) is ws:
             del sockets[uid]

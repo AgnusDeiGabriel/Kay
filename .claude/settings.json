@@ -9,7 +9,8 @@
       "PowerShell($env:TUNNEL_METRICS='http://127.0.0.1:20241'; python server.py)",
       "PowerShell(Start-Sleep 3; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'shareCard'\\); Get-Content 'C:\\\\Users\\\\AGNUSD~2\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\8e03d0ed54d07dbf\\\\868d1b72-f9e3-46b2-bf09-833bbc515942\\\\tasks\\\\bypbojq6z.output')",
       "PowerShell(python -m unittest test_game 2>&1)",
-      "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'Si rete sèlman 4 grenn'\\))"
+      "PowerShell(Start-Sleep 2; $r = Invoke-WebRequest https://aaa-stud-agrees-involves.trycloudflare.com -UseBasicParsing; $r.StatusCode; \\($r.Content -match 'Si rete sèlman 4 grenn'\\))",
+      "Bash(python -)"
     ]
   }
 }
